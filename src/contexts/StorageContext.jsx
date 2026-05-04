@@ -115,6 +115,60 @@ export const StorageProvider = ({ children }) => {
     }
   };
 
+  // 6. Delete Single File Permanently
+  const deletePermanently = async (fileId, storagePath) => {
+    try {
+      // Step A: Remove the physical file from the storage bucket
+      const { error: storageError } = await supabase.storage
+        .from('user-backups')
+        .remove([storagePath]);
+
+      if (storageError) throw storageError;
+
+      // Step B: Remove the metadata row from the database
+      const { error: dbError } = await supabase
+        .from('files')
+        .delete()
+        .eq('id', fileId);
+      
+      if (dbError) throw dbError;
+
+      // Step C: Update local UI state immediately
+      setFiles(prev => prev.filter(f => f.id !== fileId));
+    } catch (err) {
+      console.error("Permanent delete error:", err.message);
+    }
+  };
+
+  // 7. Empty Entire Trash (Batch Delete)
+  const emptyTrash = async () => {
+    try {
+      const trashedFiles = files.filter(f => f.deleted_at !== null);
+      if (trashedFiles.length === 0) return;
+
+      const storagePaths = trashedFiles.map(f => f.storage_path);
+      const fileIds = trashedFiles.map(f => f.id);
+
+      // Batch remove from storage
+      const { error: storageError } = await supabase.storage
+        .from('user-backups')
+        .remove(storagePaths);
+      if (storageError) throw storageError;
+
+      // Batch remove from database
+      const { error: dbError } = await supabase
+        .from('files')
+        .delete()
+        .in('id', fileIds);
+      if (dbError) throw dbError;
+
+      // Clear trashed files from the UI
+      setFiles(prev => prev.filter(f => f.deleted_at === null));
+    } catch (err) {
+      console.error("Empty trash error:", err.message);
+    }
+  };
+
   return (
     <StorageContext.Provider value={{ 
       files, 
@@ -123,7 +177,9 @@ export const StorageProvider = ({ children }) => {
       uploadFile, 
       moveToTrash, 
       restoreFile, 
-      downloadFile 
+      downloadFile,
+      deletePermanently,
+      emptyTrash 
     }}>
       {children}
     </StorageContext.Provider>

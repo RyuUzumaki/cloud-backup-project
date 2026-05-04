@@ -1,87 +1,72 @@
-import { useMemo } from 'react';
 import { useStorage } from '../../contexts/StorageContext';
-import { Database, CreditCard, AlertTriangle } from 'lucide-react';
+import { Database, AlertCircle } from 'lucide-react';
 
-const QuotaWidget = () => {
-  const { files, loading } = useStorage();
+export default function QuotaWidget() {
+  const { files } = useStorage();
 
-  // Constants for our Cloud Simulator
-  const QUOTA_GB = 5; // 5 GB limit
-  const COST_PER_GB = 0.021; // Standard AWS S3 / GCP rate
+  // 1. Calculate total storage used in MB
+  // We sum up the sizes of ALL files (even those in trash, because Supabase still bills for them)
+  const totalKb = files.reduce((acc, file) => acc + (file.file_size_kb || 0), 0);
+  const usedMb = (totalKb / 1024).toFixed(2);
+  
+  // 2. Define the Free Tier Limit (1GB = 1024MB)
+  const MAX_MB = 1024; 
+  const percentage = Math.min((usedMb / MAX_MB) * 100, 100);
 
-  // Calculate usage dynamically based on the files in the database
-  const { totalGB, percentage, estimatedCost } = useMemo(() => {
-    if (!files || files.length === 0) return { totalGB: 0, percentage: 0, estimatedCost: 0 };
+  // 3. Dynamic Styling Logic
+  let progressColor = 'bg-yellow-500';
+  let textColor = 'text-yellow-500';
+  let alertMessage = null;
 
-    // Sum up the file_size_kb column
-    const totalKB = files.reduce((acc, file) => acc + (Number(file.file_size_kb) || 0), 0);
-    
-    // Convert to Gigabytes
-    const gb = totalKB / (1024 * 1024);
-    
-    // Calculate progress and cost
-    const perc = Math.min((gb / QUOTA_GB) * 100, 100);
-    const cost = gb * COST_PER_GB;
-
-    return {
-      totalGB: gb,
-      percentage: perc,
-      estimatedCost: cost
-    };
-  }, [files]);
-
-  // UI styling based on how close they are to the limit
-  const isNearLimit = percentage > 85;
+  if (percentage >= 90) {
+    progressColor = 'bg-red-500';
+    textColor = 'text-red-500';
+    alertMessage = "Critical: Storage almost full. Delete files soon.";
+  } else if (percentage >= 75) {
+    progressColor = 'bg-orange-500';
+    textColor = 'text-orange-500';
+    alertMessage = "Warning: Approaching storage limit.";
+  }
 
   return (
-    <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 shadow-soft flex flex-col justify-between space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2 text-gray-300">
-          <Database className="w-5 h-5 text-yellow-500" />
-          <h3 className="font-semibold text-white">Storage Quota</h3>
-        </div>
-        {loading ? (
-          <span className="text-xs text-gray-500 animate-pulse">Calculating...</span>
-        ) : (
-          <span className="text-sm font-medium text-gray-400">
-            {totalGB.toFixed(4)} GB / {QUOTA_GB} GB
-          </span>
-        )}
-      </div>
-
-      {/* Progress Bar */}
-      <div className="space-y-1">
-        <div className="w-full bg-gray-900 rounded-full h-2.5 overflow-hidden border border-gray-700/50">
-          <div 
-            className={`h-2.5 rounded-full transition-all duration-1000 ease-out shadow-glow
-              ${isNearLimit ? 'bg-red-500' : 'bg-yellow-500'}
-            `}
-            style={{ width: `${percentage}%` }}
-          />
-        </div>
-        
-        {/* Warning Message */}
-        {isNearLimit && (
-          <div className="flex items-center space-x-1 mt-2 text-red-400 text-xs font-medium">
-            <AlertTriangle className="w-3 h-3" />
-            <span>Approaching storage limit</span>
+    <div className="bg-gray-900 rounded-xl border border-gray-800 p-6 shadow-soft">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center space-x-3">
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center bg-gray-950 border border-gray-800`}>
+            <Database className={`w-5 h-5 ${textColor}`} />
           </div>
-        )}
-      </div>
-
-      {/* Cost Estimator */}
-      <div className="pt-4 border-t border-gray-700/50 flex items-center justify-between">
-        <div className="flex items-center space-x-2 text-sm text-gray-400">
-          <CreditCard className="w-4 h-4 text-gray-500" />
-          <span>Est. Monthly Cost</span>
+          <h3 className="text-lg font-medium text-gray-200">Storage Quota</h3>
         </div>
-        <span className="font-mono text-white font-medium bg-gray-900 px-2 py-1 rounded-md border border-gray-700">
-          ${estimatedCost.toFixed(4)}
+        <span className={`text-sm font-bold ${textColor}`}>
+          {percentage.toFixed(1)}%
         </span>
       </div>
+
+      {/* Progress Bar Track */}
+      <div className="w-full h-3 bg-gray-950 rounded-full overflow-hidden border border-gray-800 mb-3">
+        {/* Animated Progress Fill */}
+        <div 
+          className={`h-full ${progressColor} transition-all duration-700 ease-out`}
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+
+      <div className="flex justify-between items-center text-sm">
+        <span className="text-gray-400">
+          <strong className="text-gray-200">{usedMb} MB</strong> used
+        </span>
+        <span className="text-gray-500">1 GB limit</span>
+      </div>
+
+      {/* Conditional Alert Message */}
+      {alertMessage && (
+        <div className={`mt-4 p-3 rounded-lg flex items-start space-x-2 text-sm ${
+          percentage >= 90 ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
+        }`}>
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <p>{alertMessage}</p>
+        </div>
+      )}
     </div>
   );
-};
-
-export default QuotaWidget;
+}

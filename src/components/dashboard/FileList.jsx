@@ -11,43 +11,48 @@ export default function FileList() {
     fetchFiles(false);
   }, [fetchFiles]);
 
-  // Instantly filter files based on the search input
   const filteredFiles = files.filter(file => 
     file.file_name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   if (loading && files.length === 0) {
-    return <div className="text-gray-400 text-center py-4">Loading active backups...</div>;
+    return <div className="text-gray-400 flex items-center justify-center h-full min-h-[400px]">Loading active backups...</div>;
   }
 
   return (
-    <div className="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden shadow-soft">
-      <div className="p-4 border-b border-gray-800 flex justify-between items-center bg-gray-800/30">
-        <h3 className="text-lg font-medium text-gray-200">Active Files</h3>
+    // 1. Added flex, flex-col, and h-full to force it to take up the entire parent space
+    <div className="w-full bg-gray-900 rounded-xl border border-gray-800 overflow-hidden shadow-soft flex flex-col h-full min-h-[500px]">
+      
+      {/* 2. Added flex-shrink-0 so the header never squishes */}
+      <div className="p-4 border-b border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gray-800/30 flex-shrink-0">
+        <h3 className="text-lg font-medium text-gray-200 whitespace-nowrap">Active Files</h3>
         
-        {/* Search Bar UI */}
-        <div className="relative">
+        {/* 3. Gave the search bar a locked, consistent width that won't change based on file names */}
+        <div className="relative w-full sm:w-72 flex-shrink-0">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
           <input 
             type="text" 
             placeholder="Search files..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="bg-gray-950 border border-gray-700 text-gray-200 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-64 pl-10 p-2 transition-colors"
+            className="bg-gray-950 border border-gray-700 text-gray-200 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full pl-10 p-2.5 transition-colors"
           />
         </div>
       </div>
 
-      <div className="divide-y divide-gray-800 max-h-[400px] overflow-y-auto custom-scrollbar">
+      {/* 4. Removed the hardcoded max-h-[400px] and added flex-1 to automatically fill remaining height */}
+      <div className="flex-1 overflow-y-auto divide-y divide-gray-800 custom-scrollbar relative">
         {filteredFiles.length === 0 ? (
-          <div className="p-12 text-center text-gray-500 flex flex-col items-center">
-            <Search className="h-8 w-8 mb-3 text-gray-600 opacity-50" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-gray-500">
+            <Search className="h-10 w-10 mb-4 text-gray-600 opacity-50" />
             <p>{searchTerm ? 'No files match your search.' : 'No files uploaded yet.'}</p>
           </div>
         ) : (
-          filteredFiles.map((file) => (
-            <FileRow key={file.id} file={file} isTrash={false} />
-          ))
+          <div className="min-w-full overflow-hidden">
+            {filteredFiles.map((file) => (
+              <FileRow key={file.id} file={file} isTrash={false} />
+            ))}
+          </div>
         )}
       </div>
     </div>
