@@ -19,29 +19,26 @@ function App() {
             <Routes>
               {/* Public Route */}
               <Route path="/login" element={<Login />} />
-
-            {/* Protected Routes (Require active session) */}
-            <Route 
-              path="/" 
-              element={
+              {/* Protected Routes (Require active session) */}
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    {/* We will build this page next */}
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/trash" element={
                 <ProtectedRoute>
-                  {/* We will build this page next */}
-                  <Dashboard />
+                  <Trash />
                 </ProtectedRoute>
-              } 
-            />
-
-            <Route path="/trash" element={
-              <ProtectedRoute>
-                <Trash />
-              </ProtectedRoute>
-            } />
-
-            {/* Catch-all redirect for any unknown URLs */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </div>
-      </Router>
+              } />
+              {/* Catch-all redirect for any unknown URLs */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        </Router>
       </StorageProvider>
     </AuthProvider>
   );

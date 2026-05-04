@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useStorage } from '../../hooks/useStorage';
+import { useStorage } from '../../contexts/StorageContext';
 import FileRow from './FileRow';
 import { Loader2, FileX, HardDrive } from 'lucide-react';
 

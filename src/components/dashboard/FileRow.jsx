@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStorage } from '../../hooks/useStorage';
+import { useStorage } from '../../contexts/StorageContext';
 import { 
   FileText, 
   Image as ImageIcon, 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useStorage } from '../../hooks/useStorage';
+import { useStorage } from '../../contexts/StorageContext';
 import { UploadCloud, Loader2, CheckCircle2 } from 'lucide-react';
 
 const FileUploadZone = () => {

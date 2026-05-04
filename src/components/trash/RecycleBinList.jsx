@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useStorage } from '../../hooks/useStorage';
+import { useStorage } from '../../contexts/StorageContext';
 import { Loader2, RefreshCw, FileArchive, ArchiveRestore } from 'lucide-react';
 
 const RecycleBinList = () => {

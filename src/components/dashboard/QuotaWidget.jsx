@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useStorage } from '../../hooks/useStorage';
+import { useStorage } from '../../contexts/StorageContext';
 import { Database, CreditCard, AlertTriangle } from 'lucide-react';
 
 const QuotaWidget = () => {
