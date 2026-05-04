@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { useStorage } from '../../contexts/StorageContext';
 import FileRow from './FileRow';
+import FilePreviewModal from './FilePreviewModal';
 
 export default function FileList() {
-  const { files, fetchFiles, loading } = useStorage();
+  const { files, fetchFiles, loading, getFileUrl } = useStorage();
   const [searchTerm, setSearchTerm] = useState('');
+  const [previewFile, setPreviewFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
 
   useEffect(() => {
     fetchFiles(false);
@@ -19,15 +22,20 @@ export default function FileList() {
     return <div className="text-gray-400 flex items-center justify-center h-full min-h-[400px]">Loading active backups...</div>;
   }
 
+  const handlePreview = async (file) => {
+    const url = await getFileUrl(file.storage_path);
+    if (url) {
+      setPreviewFile(file);
+      setPreviewUrl(url);
+    }
+  };
+
   return (
-    // 1. Added flex, flex-col, and h-full to force it to take up the entire parent space
     <div className="w-full bg-gray-900 rounded-xl border border-gray-800 overflow-hidden shadow-soft flex flex-col h-full min-h-[500px]">
       
-      {/* 2. Added flex-shrink-0 so the header never squishes */}
       <div className="p-4 border-b border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gray-800/30 flex-shrink-0">
         <h3 className="text-lg font-medium text-gray-200 whitespace-nowrap">Active Files</h3>
         
-        {/* 3. Gave the search bar a locked, consistent width that won't change based on file names */}
         <div className="relative w-full sm:w-72 flex-shrink-0">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
           <input 
@@ -40,7 +48,6 @@ export default function FileList() {
         </div>
       </div>
 
-      {/* 4. Removed the hardcoded max-h-[400px] and added flex-1 to automatically fill remaining height */}
       <div className="flex-1 overflow-y-auto divide-y divide-gray-800 custom-scrollbar relative">
         {filteredFiles.length === 0 ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-gray-500">
@@ -50,11 +57,25 @@ export default function FileList() {
         ) : (
           <div className="min-w-full overflow-hidden">
             {filteredFiles.map((file) => (
-              <FileRow key={file.id} file={file} isTrash={false} />
+              <FileRow
+                key={file.id}
+                file={file}
+                isTrash={false}
+                onPreview={() => handlePreview(file)}
+              />
             ))}
           </div>
         )}
       </div>
+
+      <FilePreviewModal
+        file={previewFile}
+        url={previewUrl}
+        onClose={() => {
+          setPreviewFile(null);
+          setPreviewUrl(null);
+        }}
+      />
     </div>
   );
 }

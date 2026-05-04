@@ -7,7 +7,8 @@ import {
   Code,
   Trash2, 
   Download,
-  RefreshCcw
+  RefreshCcw,
+  Eye
 } from 'lucide-react';
 import { useStorage } from '../../contexts/StorageContext';
 
@@ -38,7 +39,7 @@ const getFileConfig = (fileName) => {
   return { icon: File, color: 'text-gray-400', bg: 'bg-gray-800', border: 'border-gray-700' };
 };
 
-export default function FileRow({ file, isTrash = false }) {
+export default function FileRow({ file, isTrash = false, onPreview }) {
   const { moveToTrash, restoreFile, downloadFile, deletePermanently } = useStorage();
   
   // Get the dynamic configuration for this specific file
@@ -76,6 +77,13 @@ export default function FileRow({ file, isTrash = false }) {
       <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
         {!isTrash ? (
           <>
+            <button
+              onClick={onPreview}
+              className="p-2 text-gray-400 hover:text-blue-400 hover:bg-gray-800 rounded-lg transition-colors"
+              title="Preview"
+            >
+              <Eye className="w-4 h-4"/>
+            </button>
             <button 
               onClick={() => downloadFile(file.storage_path, file.file_name)}
               className="p-2 text-gray-400 hover:text-yellow-400 hover:bg-gray-800 rounded-lg transition-colors"

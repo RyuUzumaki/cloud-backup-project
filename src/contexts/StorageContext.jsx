@@ -169,6 +169,22 @@ export const StorageProvider = ({ children }) => {
     }
   };
 
+  // 8. Get Secure File URL (for previews)
+  const getFileUrl = async (storagePath) => {
+    try {
+      // Create a URL valid for 1 hour (3600 seconds)
+      const { data, error } = await supabase.storage
+        .from('user-backups')
+        .createSignedUrl(storagePath, 3600);
+
+      if (error) throw error;
+      return data.signedUrl;
+    } catch (err) {
+      console.error("URL generation error:", err.message);
+      return null;
+    }
+  };
+
   return (
     <StorageContext.Provider value={{ 
       files, 
@@ -179,7 +195,8 @@ export const StorageProvider = ({ children }) => {
       restoreFile, 
       downloadFile,
       deletePermanently,
-      emptyTrash 
+      emptyTrash,
+      getFileUrl
     }}>
       {children}
     </StorageContext.Provider>
