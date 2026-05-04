@@ -8,9 +8,12 @@ import {
   Trash2, 
   Download,
   RefreshCcw,
-  Eye
+  Eye,
+  Link as LinkIcon, 
+  Check
 } from 'lucide-react';
 import { useStorage } from '../../contexts/StorageContext';
+import { useState } from 'react';
 
 // Helper function to determine icon and color based on file extension
 const getFileConfig = (fileName) => {
@@ -40,8 +43,30 @@ const getFileConfig = (fileName) => {
 };
 
 export default function FileRow({ file, isTrash = false, onPreview }) {
-  const { moveToTrash, restoreFile, downloadFile, deletePermanently } = useStorage();
+  const { moveToTrash, restoreFile, downloadFile, deletePermanently, generateShareLink } = useStorage();
   
+  // New state for the copy feedback
+  const [copied, setcopied] = useState(false);
+
+  // The Drag Handler
+  const handleDragStart = (e) => {
+    // Attach the file ID to the drag event so the folder knows what was dropped
+    e.dataTransfer.setData('text/plain', file.id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  // The Share Handler
+  const handleShare = async () => {
+    const url = await generateShareLink(file.storage_path);
+    if (url) {
+      // Write to the user's system clipboard
+      await navigator.clipboard.writeText(url);
+      setcopied(true);
+      // Reset the icon back to normal after 2 seconds
+      setTimeout(() => setcopied(false), 2000);
+    }
+  };
+
   // Get the dynamic configuration for this specific file
   const { icon: IconComponent, color, bg, border } = getFileConfig(file.file_name);
 
@@ -53,7 +78,13 @@ export default function FileRow({ file, isTrash = false, onPreview }) {
   });
 
   return (
-    <div className="p-4 flex items-center justify-between hover:bg-gray-800/40 transition-colors group">
+    <div
+      draggable={!isTrash}
+      onDragStart={handleDragStart}
+      className={`p-4 flex items-center justify-between transition-colors group ${
+        !isTrash ? 'cursor-grab active:cursor-grabbing hover:bg-gray-800/40' : 'hover:bg-gray-800/40'
+      }`}
+    >
       
       
       <div className="flex items-center space-x-4 overflow-hidden">
@@ -84,6 +115,19 @@ export default function FileRow({ file, isTrash = false, onPreview }) {
             >
               <Eye className="w-4 h-4"/>
             </button>
+
+            <button
+              onClick={handleShare}
+              className={`p-2 rounded-lg transition-colors ${
+                copied 
+                  ? 'text-green-400 bg-green-500/10' 
+                  : 'text-gray-400 hover:text-purple-400 hover:bg-gray-800'
+              }`}
+              title={copied ? "Copied to clipboard!" : "Copy Share Link"}
+            >
+              {copied ? <Check className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
+            </button>
+
             <button 
               onClick={() => downloadFile(file.storage_path, file.file_name)}
               className="p-2 text-gray-400 hover:text-yellow-400 hover:bg-gray-800 rounded-lg transition-colors"
@@ -91,6 +135,7 @@ export default function FileRow({ file, isTrash = false, onPreview }) {
             >
               <Download className="w-4 h-4"/>
             </button>
+
             <button 
               onClick={() => moveToTrash(file.id)}
               className="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
@@ -108,6 +153,7 @@ export default function FileRow({ file, isTrash = false, onPreview }) {
             >
               <RefreshCcw className="w-4 h-4"/>
             </button>
+
             <button 
               onClick={() => deletePermanently(file.id, file.storage_path)}
               className="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
