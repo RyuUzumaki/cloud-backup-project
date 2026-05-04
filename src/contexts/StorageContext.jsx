@@ -108,6 +108,21 @@ export const StorageProvider = ({ children }) => {
     }
   };
 
+  // Deletes a folder and everything inside it (handled by SQL CASCADE)
+  const deleteFolder = async (folderId) => {
+    if (!user) return;
+    try {
+      const { error } = await supabase.from('folders').delete().eq('id', folderId);
+      if (error) throw error;
+      
+      // Quota might have changed if files were inside the deleted folder
+      await updateGlobalStorage();
+      await fetchFiles(false);
+    } catch (err) {
+      console.error("Delete folder error:", err.message);
+    }
+  };
+
   // ─── Upload ───────────────────────────────────────────────────────────────
 
   // Uploads a file to Supabase Storage, then inserts a metadata record in the
@@ -332,6 +347,7 @@ export const StorageProvider = ({ children }) => {
       setCurrentFolder,
       // CRUD
       createFolder,
+      deleteFolder,
       uploadFile,
       moveFile,
       moveToTrash,

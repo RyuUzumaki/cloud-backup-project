@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Search, FolderPlus, Folder as FolderIcon, CornerLeftUp } from 'lucide-react';
+import { Search, FolderPlus, Folder as FolderIcon, CornerLeftUp, Trash2 } from 'lucide-react';
 import { useStorage } from '../../contexts/StorageContext';
 import FileRow from './FileRow';
 import FilePreviewModal from './FilePreviewModal';
 
 export default function FileList() {
-  const { files, folders, currentFolder, setCurrentFolder, createFolder, fetchFiles, loading, getFileUrl, moveFile } = useStorage();
+  const { files, folders, currentFolder, setCurrentFolder, createFolder, deleteFolder, fetchFiles, loading, getFileUrl, moveFile } = useStorage();
   const [searchTerm, setSearchTerm] = useState('');
   const [previewFile, setPreviewFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -157,6 +157,18 @@ export default function FileList() {
                     <p className="text-xs text-gray-500 mt-1">Double-click to open</p>
                   </div>
                 </div>
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevents double-click from firing when deleting
+                    if(window.confirm('Delete this folder and all its contents?')) {
+                      deleteFolder(folder.id);
+                    }
+                  }}
+                  className="p-2 text-gray-500 opacity-0 group-hover:opacity-100 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-all"
+                  title="Delete Folder"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             ))}
 
