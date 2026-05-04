@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* Custom Scrollbar for our file lists */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #374151;
+  border-radius: 10px;
+}
