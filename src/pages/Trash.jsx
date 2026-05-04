@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useStorage } from '../contexts/StorageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Trash2, AlertTriangle, ArrowLeft, RefreshCcw } from 'lucide-react';
@@ -8,19 +8,58 @@ export default function Trash() {
   const { files, fetchFiles, restoreFile, deletePermanently, emptyTrash, loading } = useStorage();
   const { user } = useAuth();
   const navigate = useNavigate();
+  
+  // New state to control the confirmation modal
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-  // Fetch only trashed files when this page loads
   useEffect(() => {
     fetchFiles(true);
   }, [fetchFiles]);
 
-  // Filter local state to only show trashed items
   const trashedFiles = files.filter(f => f.deleted_at !== null);
+
+  // Handler for the actual deletion
+  const handleConfirmEmpty = async () => {
+    await emptyTrash();
+    setIsConfirmOpen(false); // Close modal after deleting
+  };
 
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col p-6 md:p-12">
+    <div className="min-h-screen bg-gray-950 flex flex-col p-6 md:p-12 relative">
+      
+      {/* --- CONFIRMATION MODAL --- */}
+      {isConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center space-x-3 text-red-500 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-100">Empty Trash?</h3>
+            </div>
+            <p className="text-gray-400 mb-6 leading-relaxed">
+              Are you absolutely sure? This will permanently delete <strong>{trashedFiles.length}</strong> {trashedFiles.length === 1 ? 'file' : 'files'} from your cloud storage. This action cannot be undone.
+            </p>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => setIsConfirmOpen(false)}
+                className="px-4 py-2 rounded-xl text-gray-400 font-medium hover:text-white hover:bg-gray-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmEmpty}
+                className="px-4 py-2 rounded-xl bg-red-600 text-white font-medium hover:bg-red-500 shadow-lg shadow-red-500/20 transition-all"
+              >
+                Yes, Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-4xl mx-auto w-full flex flex-col gap-6">
         
         {/* Header Navigation */}
@@ -35,8 +74,9 @@ export default function Trash() {
 
           {trashedFiles.length > 0 && (
             <button 
-              onClick={emptyTrash}
-              className="flex items-center bg-red-500/10 text-red-500 border border-red-500/20 px-4 py-2 rounded-lg hover:bg-red-500/20 transition-colors"
+              onClick={() => setIsConfirmOpen(true)}
+              // Upgraded Hover Effect: Fills red and turns text white
+              className="flex items-center bg-red-500/10 text-red-500 border border-red-500/20 px-4 py-2 rounded-xl hover:bg-red-500 hover:text-white hover:shadow-lg hover:shadow-red-500/20 transition-all duration-300"
             >
               <AlertTriangle className="w-4 h-4 mr-2" />
               Empty Trash
@@ -77,6 +117,7 @@ export default function Trash() {
                         <RefreshCcw className="w-4 h-4" />
                       </button>
                       <button 
+                        // You could also add a confirmation for individual files here later if you want!
                         onClick={() => deletePermanently(file.id, file.storage_path)}
                         className="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
                         title="Delete Permanently"
