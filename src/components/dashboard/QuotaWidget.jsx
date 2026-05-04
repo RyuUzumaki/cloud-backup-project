@@ -2,12 +2,11 @@ import { useStorage } from '../../contexts/StorageContext';
 import { Database, AlertCircle } from 'lucide-react';
 
 export default function QuotaWidget() {
-  const { files } = useStorage();
+  // Extract globalStorageKb instead of files
+  const { globalStorageKb } = useStorage();
 
-  // 1. Calculate total storage used in MB
-  // We sum up the sizes of ALL files (even those in trash, because Supabase still bills for them)
-  const totalKb = files.reduce((acc, file) => acc + (file.file_size_kb || 0), 0);
-  const usedMb = (totalKb / 1024).toFixed(2);
+  // Calculate using the global state
+  const usedMb = (globalStorageKb / 1024).toFixed(2);
   
   // 2. Define the Free Tier Limit (1GB = 1024MB)
   const MAX_MB = 1024; 
