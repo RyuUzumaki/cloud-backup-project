@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import FileUploadZone from '../components/dashboard/FileUploadZone';
 import QuotaWidget from '../components/dashboard/QuotaWidget';
 import FileList from '../components/dashboard/FileList';
+import ActivityFeed from '../components/dashboard/ActivityFeed';
 
 const Dashboard = () => {
   const { user, signOut } = useAuth();
@@ -48,6 +49,7 @@ const Dashboard = () => {
         <div className="lg:col-span-1 flex flex-col space-y-8">
           <FileUploadZone />
           <QuotaWidget />
+          <ActivityFeed />
         </div>
 
         {/* Right Column: Active Files List */}

@@ -14,6 +14,7 @@ export const StorageProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [globalStorageKb, setGlobalStorageKb] = useState(0); // Account-wide quota
   const [breadcrumbs, setBreadcrumbs] = useState([{ id: null, name: 'Home' }]);
+  const [logs, setLogs] = useState([]);
 
   // ─── Quota ────────────────────────────────────────────────────────────────
 
@@ -91,6 +92,40 @@ export const StorageProvider = ({ children }) => {
     }
   }, [user, currentFolder, updateGlobalStorage]);
 
+  // Fetches the 10 most recent activity logs for the current user
+  const fetchLogs = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(10);
+      
+      if (error) throw error;
+      setLogs(data || []);
+    } catch (err) {
+      console.error("Fetch logs error:", err.message);
+    }
+  }, [user]);
+
+  // Helper to record activity
+  const logActivity = async (action, fileName, details = "") => {
+    if (!user) return;
+    try {
+      await supabase.from('activity_logs').insert({
+        owner_id: user.id,
+        action_type: action,
+        file_name: fileName,
+        details: details
+      });
+
+      await fetchLogs(); // Refresh logs after recording a new activity
+    } catch (err) {
+      console.error("Logging failed:", err.message);
+    }
+  };
+
   // ─── Folders ──────────────────────────────────────────────────────────────
 
   // Creates a new folder inside the current directory, then refreshes the view.
@@ -103,6 +138,8 @@ export const StorageProvider = ({ children }) => {
         parent_id: currentFolder,
       });
       if (error) throw error;
+      
+      logActivity('CREATE', name, 'Created new folder');
       await fetchFiles(false);
     } catch (err) {
       console.error("Create folder error:", err.message);
@@ -113,8 +150,14 @@ export const StorageProvider = ({ children }) => {
   const deleteFolder = async (folderId) => {
     if (!user) return;
     try {
+      const folderToDelete = folders.find(f => f.id === folderId);
+      
       const { error } = await supabase.from('folders').delete().eq('id', folderId);
       if (error) throw error;
+      
+      if (folderToDelete) {
+        logActivity('DELETE', folderToDelete.name, 'Deleted folder and its contents');
+      }
       
       // Quota might have changed if files were inside the deleted folder
       await updateGlobalStorage();
@@ -170,6 +213,8 @@ export const StorageProvider = ({ children }) => {
       });
       if (dbError) throw dbError;
 
+      logActivity('UPLOAD', file.name);
+
       await fetchFiles(false);
     } catch (err) {
       console.error("Upload error:", err.message);
@@ -185,11 +230,17 @@ export const StorageProvider = ({ children }) => {
   const moveFile = async (fileId, targetFolderId) => {
     if (!user) return;
     try {
+      const fileToMove = files.find(f => f.id === fileId);
+      
       const { error } = await supabase
         .from('files')
         .update({ folder_id: targetFolderId })
         .eq('id', fileId);
       if (error) throw error;
+
+      if (fileToMove) {
+        logActivity('MOVE', fileToMove.file_name, 'Moved to another folder');
+      }
 
       // Remove from current view immediately for a responsive UI
       setFiles(prev => prev.filter(f => f.id !== fileId));
@@ -205,11 +256,17 @@ export const StorageProvider = ({ children }) => {
   const moveToTrash = async (fileId) => {
     if (!user) return;
     try {
+      const fileToTrash = files.find(f => f.id === fileId);
+      
       const { error } = await supabase
         .from('files')
         .update({ deleted_at: new Date().toISOString() })
         .eq('id', fileId);
       if (error) throw error;
+
+      if (fileToTrash) {
+        logActivity('TRASH', fileToTrash.file_name);
+      }
 
       // Note: no quota update needed — trashed files still count toward storage
       setFiles(prev => prev.filter(f => f.id !== fileId));
@@ -222,11 +279,17 @@ export const StorageProvider = ({ children }) => {
   const restoreFile = async (fileId) => {
     if (!user) return;
     try {
+      const fileToRestore = files.find(f => f.id === fileId);
+      
       const { error } = await supabase
         .from('files')
         .update({ deleted_at: null })
         .eq('id', fileId);
       if (error) throw error;
+
+      if (fileToRestore) {
+        logActivity('RESTORE', fileToRestore.file_name);
+      }
 
       // Note: no quota update needed — the file size hasn't changed
       setFiles(prev => prev.filter(f => f.id !== fileId));
@@ -239,6 +302,8 @@ export const StorageProvider = ({ children }) => {
   const deletePermanently = async (fileId, storagePath) => {
     if (!user) return;
     try {
+      const fileToDelete = files.find(f => f.id === fileId);
+      
       // Step 1: Remove binary from storage
       const { error: storageError } = await supabase.storage
         .from('user-backups')
@@ -251,6 +316,10 @@ export const StorageProvider = ({ children }) => {
         .delete()
         .eq('id', fileId);
       if (dbError) throw dbError;
+
+      if (fileToDelete) {
+        logActivity('PERMANENT_DELETE', fileToDelete.file_name);
+      }
 
       setFiles(prev => prev.filter(f => f.id !== fileId));
 
@@ -292,6 +361,8 @@ export const StorageProvider = ({ children }) => {
         .in('id', fileIds);
       if (dbError) throw dbError;
 
+      logActivity('EMPTY_TRASH', 'All trashed files');
+
       setFiles([]);
 
       // Quota changes after emptying trash — update the widget
@@ -319,6 +390,8 @@ export const StorageProvider = ({ children }) => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      
+      logActivity('DOWNLOAD', fileName);
     } catch (err) {
       console.error("Download error:", err.message);
     }
@@ -365,6 +438,7 @@ export const StorageProvider = ({ children }) => {
       globalStorageKb,
       loading,
       breadcrumbs,
+      logs,
       // Navigation
       setCurrentFolder,
       navigateToFolder,
@@ -380,6 +454,7 @@ export const StorageProvider = ({ children }) => {
       emptyTrash,
       // Fetch & URLs
       fetchFiles,
+      fetchLogs,
       downloadFile,
       getFileUrl,
       generateShareLink,
