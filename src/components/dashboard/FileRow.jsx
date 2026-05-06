@@ -42,7 +42,7 @@ const getFileConfig = (fileName) => {
   return { icon: File, color: 'text-gray-400', bg: 'bg-gray-800', border: 'border-gray-700' };
 };
 
-export default function FileRow({ file, isTrash = false, onPreview }) {
+export default function FileRow({ file, isTrash = false, onPreview, viewMode = 'list' }) {
   const { moveToTrash, restoreFile, downloadFile, deletePermanently, generateShareLink } = useStorage();
   
   // New state for the copy feedback
@@ -76,6 +76,45 @@ export default function FileRow({ file, isTrash = false, onPreview }) {
     day: 'numeric',
     year: 'numeric'
   });
+
+  // If we are in Grid Mode, render a square card
+  if (viewMode === 'grid') {
+    return (
+      <div 
+        draggable={!isTrash}
+        onDragStart={handleDragStart}
+        className={`relative group bg-gray-950 border border-gray-800 rounded-xl p-4 flex flex-col items-center justify-center transition-all h-48 ${
+          !isTrash ? 'cursor-grab active:cursor-grabbing hover:bg-gray-800/60 hover:border-gray-700 hover:shadow-xl hover:-translate-y-1' : 'hover:bg-gray-800/40'
+        }`}
+      >
+        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 border ${bg} ${border} mb-4`}>
+          <IconComponent className={`w-8 h-8 ${color}`} />
+        </div>
+        
+        <h4 className="text-sm font-medium text-gray-200 truncate w-full px-2 text-center" title={file.file_name}>
+          {file.file_name}
+        </h4>
+        <p className="text-xs text-gray-500 mt-1">{(file.file_size_kb / 1024).toFixed(2)} MB</p>
+
+        {/* Floating Action Menu on Hover (Top Right) */}
+        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 flex flex-col space-y-1 bg-gray-900/90 backdrop-blur-md rounded-lg border border-gray-700 shadow-lg p-1 transition-opacity z-10">
+          {!isTrash ? (
+            <>
+              <button onClick={onPreview} className="p-1.5 text-gray-400 hover:text-blue-400 hover:bg-gray-800 rounded-md transition-colors"><Eye className="w-4 h-4" /></button>
+              <button onClick={handleShare} className={`p-1.5 rounded-md transition-colors ${copied ? 'text-green-400 bg-green-500/10' : 'text-gray-400 hover:text-purple-400 hover:bg-gray-800'}`}>{copied ? <Check className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}</button>
+              <button onClick={() => downloadFile(file.storage_path, file.file_name)} className="p-1.5 text-gray-400 hover:text-yellow-400 hover:bg-gray-800 rounded-md transition-colors"><Download className="w-4 h-4" /></button>
+              <button onClick={() => moveToTrash(file.id)} className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-md transition-colors"><Trash2 className="w-4 h-4" /></button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => restoreFile(file.id)} className="p-1.5 text-gray-400 hover:text-green-400 hover:bg-gray-800 rounded-md transition-colors"><RefreshCcw className="w-4 h-4" /></button>
+              <button onClick={() => deletePermanently(file.id, file.storage_path)} className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-md transition-colors"><Trash2 className="w-4 h-4" /></button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
