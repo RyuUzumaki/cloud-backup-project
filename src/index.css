@@ -1,13 +1,54 @@
+/* 1. The new v4 import engine */
 @import "tailwindcss";
 
-/* Custom Scrollbar for our file lists */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+/* 2. Tell Tailwind v4 to trigger "dark:" classes when the <html> tag has the "dark" class */
+@variant dark (&:where(.dark, .dark *));
+
+/* 3. Register our custom variables directly into Tailwind's v4 engine */
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
 }
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #374151;
-  border-radius: 10px;
+
+@layer base {
+  /* LIGHT MODE (Default) */
+  :root {
+    --background: #f9fafb;
+    --foreground: #111827;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --border: #e5e7eb;
+    --muted: #f3f4f6;
+    --muted-foreground: #6b7280;
+    --primary: #eab308;
+    --primary-hover: #facc15;
+  }
+
+  /* DARK MODE */
+  .dark {
+    --background: #030712;
+    --foreground: #f9fafb;
+    --card: #111827;
+    --card-foreground: #f9fafb;
+    --border: #1f2937;
+    --muted: #1f2937;
+    --muted-foreground: #9ca3af;
+    --primary: #eab308;
+    --primary-hover: #facc15;
+  }
+
+  /* Ensure the main document background transitions smoothly */
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    transition-property: background-color, color;
+    transition-duration: 300ms;
+  }
 }
