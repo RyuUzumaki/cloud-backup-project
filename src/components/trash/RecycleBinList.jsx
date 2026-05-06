@@ -85,7 +85,7 @@ const RecycleBinList = () => {
                 onClick={() => handleRestore(file.id)}
                 disabled={isRestoring}
                 title="Restore to Vault"
-                className="flex items-center space-x-2 px-3 py-1.5 bg-card text-card-foreground hover:text-green-600 hover:bg-green-500/10 border border-border hover:border-green-500/30 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-green-500 flex-shrink-0"
+                className="flex items-center space-x-2 px-3 py-1.5 bg-card text-card-foreground hover:text-green-600 hover:bg-green-500/10 border border-border hover:border-green-500/30 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-green-500 shrink-0"
               >
                 {isRestoring ? (
                   <Loader2 className="w-4 h-4 animate-spin text-green-600" />

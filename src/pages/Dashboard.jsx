@@ -63,7 +63,6 @@ const Dashboard = () => {
           {/* Subtle background accent */}
           <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 rounded-full blur-[80px] pointer-events-none transition-colors duration-300" />
 
-          {/* FileList now filling the entire 2-column span */}
           <FileList />
         </div>
       </main>

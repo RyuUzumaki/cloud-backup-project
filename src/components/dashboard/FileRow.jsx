@@ -75,7 +75,7 @@ export default function FileRow({ file, isTrash = false, onPreview, viewMode = '
           !isTrash ? 'cursor-grab active:cursor-grabbing hover:bg-muted/60 hover:border-primary/50 hover:shadow-xl hover:-translate-y-1' : 'hover:bg-muted/40'
         }`}
       >
-        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 border ${bg} ${border} mb-4`}>
+        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${bg} ${border} mb-4`}>
           <IconComponent className={`w-8 h-8 ${color}`} />
         </div>
         
@@ -113,7 +113,7 @@ export default function FileRow({ file, isTrash = false, onPreview, viewMode = '
       }`}
     >
       <div className="flex items-center space-x-4 overflow-hidden">
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border ${bg} ${border}`}>
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${bg} ${border}`}>
           <IconComponent className={`w-6 h-6 ${color}`} />
         </div>
         

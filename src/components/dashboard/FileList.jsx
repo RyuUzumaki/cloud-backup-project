@@ -49,9 +49,9 @@ export default function FileList() {
   }
 
   return (
-    <div className="w-full bg-card rounded-xl border border-border overflow-hidden shadow-sm flex flex-col h-full min-h-[500px]">
+    <div className="w-full bg-card rounded-xl border border-border overflow-hidden shadow-sm flex flex-col h-full min-h-125">
       
-      <div className="p-4 border-b border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-muted/30 flex-shrink-0">
+      <div className="p-4 border-b border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-muted/30 shrink-0">
         
         {/* Breadcrumbs */}
         <div className="flex items-center space-x-2 overflow-x-auto custom-scrollbar py-1 w-full sm:w-auto">
@@ -79,7 +79,7 @@ export default function FileList() {
         
         <div className="flex items-center space-x-3 w-full sm:w-auto">
           {/* View Mode Toggle */}
-          <div className="flex bg-muted border border-border rounded-lg p-1 hidden sm:flex">
+          <div className="bg-muted border border-border rounded-lg p-1 hidden sm:flex">
             <button 
               onClick={() => setViewMode('list')}
               className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-card-foreground'}`}
@@ -105,7 +105,7 @@ export default function FileList() {
             <FolderPlus className="w-4 h-4" />
           </button>
 
-          <div className="relative w-full sm:w-64 flex-shrink-0">
+          <div className="relative w-full sm:w-64 shrink-0">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input 
               type="text" 
@@ -174,7 +174,7 @@ export default function FileList() {
               >
                 {viewMode === 'grid' ? (
                   <>
-                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 bg-primary/10 border border-primary/20 mb-4 pointer-events-none">
+                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/20 mb-4 pointer-events-none">
                       <FolderIcon className="w-8 h-8 text-primary" />
                     </div>
                     <h4 className="text-sm font-medium text-card-foreground group-hover:text-primary transition-colors text-center w-full truncate px-2">
@@ -183,7 +183,7 @@ export default function FileList() {
                   </>
                 ) : (
                   <div className="flex items-center space-x-4 pointer-events-none">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 border border-primary/20">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/20">
                       <FolderIcon className="w-6 h-6 text-primary" />
                     </div>
                     <div>
