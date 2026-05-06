@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 
 // Contexts & Protections
 import { AuthProvider } from './contexts/AuthContext';
@@ -14,6 +15,22 @@ function App() {
   return (
     <AuthProvider>
       <StorageProvider>
+        <Toaster 
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: '#111827', // Gray-900
+              color: '#F3F4F6',      // Gray-100
+              border: '1px solid #374151', // Gray-700
+            },
+            success: {
+              iconTheme: {
+                primary: '#EAB308', // Yellow-500 (Gold)
+                secondary: '#111827',
+              },
+            },
+          }}
+        />
         <Router>
           <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-yellow-500/30">
             <Routes>

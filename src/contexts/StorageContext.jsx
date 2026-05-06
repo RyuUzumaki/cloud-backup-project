@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from './AuthContext';
+import { toast } from 'react-hot-toast';
 
 const StorageContext = createContext();
 
@@ -36,6 +37,17 @@ export const StorageProvider = ({ children }) => {
     }
   }, [user]);
 
+  useEffect(() => {
+    // Wrap the call in an async function to satisfy strict ESLint rules
+    const initializeQuota = async () => {
+      if (user) {
+        await updateGlobalStorage();
+      }
+    };
+
+    initializeQuota();
+  }, [user, updateGlobalStorage]);
+
   // ─── Fetch ────────────────────────────────────────────────────────────────
 
   // Fetches files and folders for the current view.
@@ -45,24 +57,20 @@ export const StorageProvider = ({ children }) => {
     if (!user) return;
     setLoading(true);
     try {
-      // Folders are only relevant in the active (non-trash) view
+      // 1. Prepare Folder Query (Skip if in trash)
+      let folderQuery = null;
       if (!isTrash) {
-        let folderQuery = supabase
+        folderQuery = supabase
           .from('folders')
           .select('*')
           .eq('owner_id', user.id)
           .order('created_at', { ascending: false });
 
-        // Scope folders to the current directory
         if (currentFolder) folderQuery = folderQuery.eq('parent_id', currentFolder);
         else folderQuery = folderQuery.is('parent_id', null);
-
-        const { data: folderData, error: folderError } = await folderQuery;
-        if (folderError) throw folderError;
-        setFolders(folderData);
       }
 
-      // Build the file query, scoped by trash status and current folder
+      // 2. Prepare File Query
       let fileQuery = supabase
         .from('files')
         .select('*')
@@ -70,27 +78,32 @@ export const StorageProvider = ({ children }) => {
         .order('created_at', { ascending: false });
 
       if (isTrash) {
-        // Trash: show only soft-deleted files, regardless of folder
         fileQuery = fileQuery.not('deleted_at', 'is', null);
       } else {
-        // Active: show only non-deleted files in the current folder
         fileQuery = fileQuery.is('deleted_at', null);
         if (currentFolder) fileQuery = fileQuery.eq('folder_id', currentFolder);
         else fileQuery = fileQuery.is('folder_id', null);
       }
 
-      const { data: fileData, error: fileError } = await fileQuery;
-      if (fileError) throw fileError;
-      setFiles(fileData);
+      // 3. Execute both queries SIMULTANEOUSLY (Massive speed boost)
+      const [folderRes, fileRes] = await Promise.all([
+        folderQuery ? folderQuery : Promise.resolve({ data: [] }),
+        fileQuery
+      ]);
 
-      // Refresh quota on every fetch to keep the widget accurate
-      await updateGlobalStorage();
+      if (folderRes.error) throw folderRes.error;
+      if (fileRes.error) throw fileRes.error;
+
+      setFolders(folderRes.data);
+      setFiles(fileRes.data);
+
     } catch (err) {
+      toast.error("Failed to fetch files.");
       console.error("Fetch error:", err.message);
     } finally {
       setLoading(false);
     }
-  }, [user, currentFolder, updateGlobalStorage]);
+  }, [user, currentFolder]);
 
   // Fetches the 10 most recent activity logs for the current user
   const fetchLogs = useCallback(async () => {
@@ -141,7 +154,9 @@ export const StorageProvider = ({ children }) => {
       
       logActivity('CREATE', name, 'Created new folder');
       await fetchFiles(false);
+      toast.success(`Folder "${name}" created`);
     } catch (err) {
+      toast.error("Failed to create folder");
       console.error("Create folder error:", err.message);
     }
   };
@@ -159,10 +174,11 @@ export const StorageProvider = ({ children }) => {
         logActivity('DELETE', folderToDelete.name, 'Deleted folder and its contents');
       }
       
-      // Quota might have changed if files were inside the deleted folder
       await updateGlobalStorage();
       await fetchFiles(false);
+      toast.success("Folder deleted");
     } catch (err) {
+      toast.error("Failed to delete folder");
       console.error("Delete folder error:", err.message);
     }
   };
@@ -170,18 +186,14 @@ export const StorageProvider = ({ children }) => {
   // Navigates into a folder or back to root. Also manages the breadcrumb trail.
   const navigateToFolder = (folder) => {
     if (folder === null) {
-      // Jumping back to Root
       setCurrentFolder(null);
       setBreadcrumbs([{ id: null, name: 'Home' }]);
     } else {
       setCurrentFolder(folder.id);
-      // Check if we are already in the breadcrumbs (navigating backwards)
       const index = breadcrumbs.findIndex(b => b.id === folder.id);
       if (index !== -1) {
-        // Cut off everything after this folder
         setBreadcrumbs(breadcrumbs.slice(0, index + 1));
       } else {
-        // Add new folder to the end of the trail
         setBreadcrumbs([...breadcrumbs, { id: folder.id, name: folder.name }]);
       }
     }
@@ -194,7 +206,8 @@ export const StorageProvider = ({ children }) => {
   const uploadFile = async (file) => {
     if (!user) return;
     setLoading(true);
-    try {
+
+    const uploadProcess = (async () => {
       const filePath = `${user.id}/${Date.now()}_${file.name}`;
 
       // Step 1: Upload the binary to storage
@@ -203,7 +216,7 @@ export const StorageProvider = ({ children }) => {
         .upload(filePath, file);
       if (storageError) throw storageError;
 
-      // Step 2: Insert the file metadata into the database
+      // Step 2: Insert metadata
       const { error: dbError } = await supabase.from('files').insert({
         owner_id: user.id,
         file_name: file.name,
@@ -214,8 +227,18 @@ export const StorageProvider = ({ children }) => {
       if (dbError) throw dbError;
 
       logActivity('UPLOAD', file.name);
-
       await fetchFiles(false);
+      await updateGlobalStorage();
+    })();
+
+    toast.promise(uploadProcess, {
+      loading: `Uploading ${file.name}...`,
+      success: 'Upload complete!',
+      error: 'Upload failed.',
+    });
+
+    try {
+      await uploadProcess;
     } catch (err) {
       console.error("Upload error:", err.message);
     } finally {
@@ -226,12 +249,10 @@ export const StorageProvider = ({ children }) => {
   // ─── Move ─────────────────────────────────────────────────────────────────
 
   // Moves a file to a target folder (used by drag-and-drop).
-  // Optimistically removes the file from the current view after moving.
   const moveFile = async (fileId, targetFolderId) => {
     if (!user) return;
     try {
       const fileToMove = files.find(f => f.id === fileId);
-      
       const { error } = await supabase
         .from('files')
         .update({ folder_id: targetFolderId })
@@ -240,24 +261,22 @@ export const StorageProvider = ({ children }) => {
 
       if (fileToMove) {
         logActivity('MOVE', fileToMove.file_name, 'Moved to another folder');
+        toast.success(`Moved ${fileToMove.file_name}`);
       }
 
-      // Remove from current view immediately for a responsive UI
       setFiles(prev => prev.filter(f => f.id !== fileId));
     } catch (err) {
+      toast.error("Failed to move file");
       console.error("Move file error:", err.message);
     }
   };
 
   // ─── Trash ────────────────────────────────────────────────────────────────
 
-  // Soft-deletes a file by setting deleted_at. The file remains in storage
-  // and the database but is hidden from the active view.
   const moveToTrash = async (fileId) => {
     if (!user) return;
     try {
       const fileToTrash = files.find(f => f.id === fileId);
-      
       const { error } = await supabase
         .from('files')
         .update({ deleted_at: new Date().toISOString() })
@@ -266,21 +285,20 @@ export const StorageProvider = ({ children }) => {
 
       if (fileToTrash) {
         logActivity('TRASH', fileToTrash.file_name);
+        toast(`Moved ${fileToTrash.file_name} to Trash`, { icon: '🗑️' });
       }
 
-      // Note: no quota update needed — trashed files still count toward storage
       setFiles(prev => prev.filter(f => f.id !== fileId));
     } catch (err) {
+      toast.error("Failed to trash file");
       console.error("Trash error:", err.message);
     }
   };
 
-  // Restores a soft-deleted file by clearing deleted_at.
   const restoreFile = async (fileId) => {
     if (!user) return;
     try {
       const fileToRestore = files.find(f => f.id === fileId);
-      
       const { error } = await supabase
         .from('files')
         .update({ deleted_at: null })
@@ -289,92 +307,71 @@ export const StorageProvider = ({ children }) => {
 
       if (fileToRestore) {
         logActivity('RESTORE', fileToRestore.file_name);
+        toast.success('File restored');
       }
 
-      // Note: no quota update needed — the file size hasn't changed
       setFiles(prev => prev.filter(f => f.id !== fileId));
     } catch (err) {
+      toast.error("Failed to restore file");
       console.error("Restore error:", err.message);
     }
   };
 
-  // Permanently deletes a single file from both storage and the database.
   const deletePermanently = async (fileId, storagePath) => {
     if (!user) return;
     try {
       const fileToDelete = files.find(f => f.id === fileId);
-      
-      // Step 1: Remove binary from storage
-      const { error: storageError } = await supabase.storage
-        .from('user-backups')
-        .remove([storagePath]);
+      const { error: storageError } = await supabase.storage.from('user-backups').remove([storagePath]);
       if (storageError) throw storageError;
 
-      // Step 2: Remove metadata from database
-      const { error: dbError } = await supabase
-        .from('files')
-        .delete()
-        .eq('id', fileId);
+      const { error: dbError } = await supabase.from('files').delete().eq('id', fileId);
       if (dbError) throw dbError;
 
       if (fileToDelete) {
         logActivity('PERMANENT_DELETE', fileToDelete.file_name);
+        toast.success("File permanently deleted");
       }
 
       setFiles(prev => prev.filter(f => f.id !== fileId));
-
-      // Quota changes after permanent deletion — update the widget
       await updateGlobalStorage();
     } catch (err) {
+      toast.error("Failed to delete file");
       console.error("Permanent delete error:", err.message);
     }
   };
 
-  // Permanently deletes ALL trashed files for the current user.
-  // Fetches trashed files directly from the DB to avoid relying on local state,
-  // which may not contain trashed files if the user is in the active view.
   const emptyTrash = async () => {
     if (!user) return;
     try {
-      // Fetch trashed files fresh from the DB — do not use local `files` state
-      const { data: trashedFiles, error: fetchError } = await supabase
+      const { data: trashedFiles } = await supabase
         .from('files')
         .select('id, storage_path')
         .eq('owner_id', user.id)
         .not('deleted_at', 'is', null);
-      if (fetchError) throw fetchError;
-      if (trashedFiles.length === 0) return;
+        
+      if (!trashedFiles || trashedFiles.length === 0) return;
 
       const storagePaths = trashedFiles.map(f => f.storage_path);
       const fileIds = trashedFiles.map(f => f.id);
 
-      // Step 1: Bulk-remove binaries from storage
-      const { error: storageError } = await supabase.storage
-        .from('user-backups')
-        .remove(storagePaths);
+      const { error: storageError } = await supabase.storage.from('user-backups').remove(storagePaths);
       if (storageError) throw storageError;
 
-      // Step 2: Bulk-remove metadata records from database
-      const { error: dbError } = await supabase
-        .from('files')
-        .delete()
-        .in('id', fileIds);
+      const { error: dbError } = await supabase.from('files').delete().in('id', fileIds);
       if (dbError) throw dbError;
 
       logActivity('EMPTY_TRASH', 'All trashed files');
-
       setFiles([]);
-
-      // Quota changes after emptying trash — update the widget
       await updateGlobalStorage();
+      toast.success("Trash emptied");
     } catch (err) {
+      toast.error("Failed to empty trash");
       console.error("Empty trash error:", err.message);
     }
   };
 
   // ─── Download & URLs ──────────────────────────────────────────────────────
 
-  // Generates a short-lived signed URL (60s) and triggers a browser download.
   const downloadFile = async (storagePath, fileName) => {
     if (!user) return;
     try {
@@ -383,7 +380,6 @@ export const StorageProvider = ({ children }) => {
         .createSignedUrl(storagePath, 60);
       if (error) throw error;
 
-      // Programmatically click a temporary anchor to trigger the download
       const link = document.createElement('a');
       link.href = data.signedUrl;
       link.setAttribute('download', fileName);
@@ -392,72 +388,45 @@ export const StorageProvider = ({ children }) => {
       document.body.removeChild(link);
       
       logActivity('DOWNLOAD', fileName);
+      toast.success('Downloading...');
     } catch (err) {
+      toast.error("Failed to download file");
       console.error("Download error:", err.message);
     }
   };
 
-  // Generates a medium-lived signed URL (1 hour) for in-app file preview.
   const getFileUrl = async (storagePath) => {
     if (!user) return null;
     try {
-      const { data, error } = await supabase.storage
-        .from('user-backups')
-        .createSignedUrl(storagePath, 3600);
+      const { data, error } = await supabase.storage.from('user-backups').createSignedUrl(storagePath, 3600);
       if (error) throw error;
       return data.signedUrl;
     } catch (err) {
+      toast.error("Failed to load preview");
       console.error("URL generation error:", err.message);
       return null;
     }
   };
 
-  // Generates a long-lived signed URL (7 days) for sharing externally.
   const generateShareLink = async (storagePath) => {
     if (!user) return null;
     try {
-      const { data, error } = await supabase.storage
-        .from('user-backups')
-        .createSignedUrl(storagePath, 604800); // 7 days in seconds
+      const { data, error } = await supabase.storage.from('user-backups').createSignedUrl(storagePath, 604800);
       if (error) throw error;
       return data.signedUrl;
     } catch (err) {
+      toast.error("Failed to generate link");
       console.error("Share link error:", err.message);
       return null;
     }
   };
 
-  // ─── Provider ─────────────────────────────────────────────────────────────
-
   return (
     <StorageContext.Provider value={{
-      // State
-      files,
-      folders,
-      currentFolder,
-      globalStorageKb,
-      loading,
-      breadcrumbs,
-      logs,
-      // Navigation
-      setCurrentFolder,
-      navigateToFolder,
-      // Quota
-      // CRUD
-      createFolder,
-      deleteFolder,
-      uploadFile,
-      moveFile,
-      moveToTrash,
-      restoreFile,
-      deletePermanently,
-      emptyTrash,
-      // Fetch & URLs
-      fetchFiles,
-      fetchLogs,
-      downloadFile,
-      getFileUrl,
-      generateShareLink,
+      files, folders, currentFolder, globalStorageKb, loading, breadcrumbs, logs,
+      setCurrentFolder, navigateToFolder, createFolder, deleteFolder, uploadFile,
+      moveFile, moveToTrash, restoreFile, deletePermanently, emptyTrash,
+      fetchFiles, fetchLogs, downloadFile, getFileUrl, generateShareLink,
     }}>
       {children}
     </StorageContext.Provider>
