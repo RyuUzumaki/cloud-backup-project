@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Search, FolderPlus, Folder as FolderIcon, CornerLeftUp, Trash2 } from 'lucide-react';
+import { Search, FolderPlus, Folder as FolderIcon, Trash2 } from 'lucide-react';
 import { useStorage } from '../../contexts/StorageContext';
 import FileRow from './FileRow';
 import FilePreviewModal from './FilePreviewModal';
 
 export default function FileList() {
-  const { files, folders, currentFolder, setCurrentFolder, createFolder, deleteFolder, fetchFiles, loading, getFileUrl, moveFile } = useStorage();
+  // Destructured the necessary context variables
+  const { files, folders, currentFolder, navigateToFolder, breadcrumbs, createFolder, deleteFolder, fetchFiles, loading, getFileUrl, moveFile } = useStorage();
+  
   const [searchTerm, setSearchTerm] = useState('');
   const [previewFile, setPreviewFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -49,21 +51,29 @@ export default function FileList() {
     <div className="w-full bg-gray-900 rounded-xl border border-gray-800 overflow-hidden shadow-soft flex flex-col h-full min-h-[500px]">
       
       <div className="p-4 border-b border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gray-800/30 flex-shrink-0">
-        <div className="flex items-center space-x-4">
-          <h3 className="text-lg font-medium text-gray-200 whitespace-nowrap">
-            {currentFolder ? 'Inside Folder' : 'Root Directory'}
-          </h3>
-          
-          {/* Back Button (Only shows if inside a folder) */}
-          {currentFolder && (
-            <button 
-              onClick={() => setCurrentFolder(null)}
-              className="flex items-center text-sm font-medium text-yellow-500 hover:text-gray-900 bg-yellow-500/10 hover:bg-yellow-500 px-3 py-1.5 rounded-lg border border-yellow-500/20 transition-all shadow-sm hover:shadow-yellow-500/25"
-            >
-              <CornerLeftUp className="w-4 h-4 mr-1" />
-              Go Back
-            </button>
-          )}
+        
+        {/* REPLACED: Static Text & Go Back Button are now Dynamic Breadcrumbs */}
+        <div className="flex items-center space-x-2 overflow-x-auto custom-scrollbar py-1 w-full sm:w-auto">
+          {breadcrumbs.map((crumb, index) => (
+            <div key={crumb.id || 'root'} className="flex items-center">
+              <button
+                onClick={() => navigateToFolder(crumb.id === null ? null : crumb)}
+                className={`text-lg font-medium transition-colors whitespace-nowrap ${
+                  index === breadcrumbs.length - 1 
+                    ? 'text-yellow-500 cursor-default' 
+                    : 'text-gray-400 hover:text-gray-200'
+                }`}
+                disabled={index === breadcrumbs.length - 1} // Prevent clicking the current folder
+              >
+                {crumb.name}
+              </button>
+              
+              {/* Show separator if not the last item */}
+              {index < breadcrumbs.length - 1 && (
+                <span className="mx-2 text-gray-700 font-medium">/</span>
+              )}
+            </div>
+          ))}
         </div>
         
         <div className="flex items-center space-x-3 w-full sm:w-auto">
@@ -124,11 +134,12 @@ export default function FileList() {
             {filteredFolders.map((folder) => (
               <div 
                 key={folder.id} 
-                onDoubleClick={() => setCurrentFolder(folder.id)}
+                // UPDATED: Now uses navigateToFolder instead of setCurrentFolder
+                onDoubleClick={() => navigateToFolder(folder)}
                 
                 // Drag and Drop Handlers
                 onDragOver={(e) => { 
-                  e.preventDefault(); // Necessary to allow dropping
+                  e.preventDefault(); 
                   setDragOverFolderId(folder.id); 
                 }}
                 onDragLeave={() => setDragOverFolderId(null)}
@@ -160,7 +171,7 @@ export default function FileList() {
                 <button 
                   onClick={(e) => {
                     e.stopPropagation(); // Prevents double-click from firing when deleting
-                    if(window.confirm('Delete this folder and all its contents?')) {
+                    if(window.confirm(`Delete "${folder.name}" and all its contents?`)) {
                       deleteFolder(folder.id);
                     }
                   }}

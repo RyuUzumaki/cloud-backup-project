@@ -13,6 +13,7 @@ export const StorageProvider = ({ children }) => {
   const [currentFolder, setCurrentFolder] = useState(null); // null = root directory
   const [loading, setLoading] = useState(false);
   const [globalStorageKb, setGlobalStorageKb] = useState(0); // Account-wide quota
+  const [breadcrumbs, setBreadcrumbs] = useState([{ id: null, name: 'Home' }]);
 
   // ─── Quota ────────────────────────────────────────────────────────────────
 
@@ -120,6 +121,26 @@ export const StorageProvider = ({ children }) => {
       await fetchFiles(false);
     } catch (err) {
       console.error("Delete folder error:", err.message);
+    }
+  };
+
+  // Navigates into a folder or back to root. Also manages the breadcrumb trail.
+  const navigateToFolder = (folder) => {
+    if (folder === null) {
+      // Jumping back to Root
+      setCurrentFolder(null);
+      setBreadcrumbs([{ id: null, name: 'Home' }]);
+    } else {
+      setCurrentFolder(folder.id);
+      // Check if we are already in the breadcrumbs (navigating backwards)
+      const index = breadcrumbs.findIndex(b => b.id === folder.id);
+      if (index !== -1) {
+        // Cut off everything after this folder
+        setBreadcrumbs(breadcrumbs.slice(0, index + 1));
+      } else {
+        // Add new folder to the end of the trail
+        setBreadcrumbs([...breadcrumbs, { id: folder.id, name: folder.name }]);
+      }
     }
   };
 
@@ -343,8 +364,11 @@ export const StorageProvider = ({ children }) => {
       currentFolder,
       globalStorageKb,
       loading,
+      breadcrumbs,
       // Navigation
       setCurrentFolder,
+      navigateToFolder,
+      // Quota
       // CRUD
       createFolder,
       deleteFolder,
