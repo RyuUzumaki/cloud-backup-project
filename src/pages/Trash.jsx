@@ -27,31 +27,31 @@ export default function Trash() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col p-6 md:p-12 relative transition-colors duration-300">
+    <div className="min-h-screen bg-background flex flex-col p-6 md:p-12 relative transition-colors duration-300">
       
       {/* --- CONFIRMATION MODAL --- */}
       {isConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 dark:bg-black/60 backdrop-blur-sm px-4 transition-colors duration-300">
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl dark:shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200 transition-colors duration-300">
-            <div className="flex items-center space-x-3 text-red-600 dark:text-red-500 mb-4 transition-colors duration-300">
-              <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-500/10 flex items-center justify-center transition-colors duration-300">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm px-4">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center space-x-3 text-red-500 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
                 <AlertTriangle className="w-5 h-5" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 transition-colors duration-300">Empty Trash?</h3>
+              <h3 className="text-xl font-bold text-card-foreground">Empty Trash?</h3>
             </div>
-            <p className="text-gray-600 dark:text-gray-400 mb-6 leading-relaxed transition-colors duration-300">
-              Are you absolutely sure? This will permanently delete <strong className="text-gray-900 dark:text-gray-200">{trashedFiles.length}</strong> {trashedFiles.length === 1 ? 'file' : 'files'} from your cloud storage. This action cannot be undone.
+            <p className="text-muted-foreground mb-6 leading-relaxed">
+              Are you absolutely sure? This will permanently delete <strong className="text-card-foreground">{trashedFiles.length}</strong> {trashedFiles.length === 1 ? 'file' : 'files'} from your cloud storage. This action cannot be undone.
             </p>
             <div className="flex justify-end space-x-3">
               <button
                 onClick={() => setIsConfirmOpen(false)}
-                className="px-4 py-2 rounded-xl text-gray-600 dark:text-gray-400 font-medium hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-300"
+                className="px-4 py-2 rounded-xl text-muted-foreground font-medium hover:text-card-foreground hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmEmpty}
-                className="px-4 py-2 rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 dark:hover:bg-red-500 shadow-md dark:shadow-lg shadow-red-500/20 transition-all duration-300"
+                className="px-4 py-2 rounded-xl bg-red-600 text-white font-medium hover:bg-red-500 shadow-lg shadow-red-500/20 transition-all"
               >
                 Yes, Delete Permanently
               </button>
@@ -66,7 +66,7 @@ export default function Trash() {
         <div className="flex items-center justify-between">
           <button 
             onClick={() => navigate('/')}
-            className="flex items-center text-gray-500 dark:text-gray-400 hover:text-yellow-600 dark:hover:text-yellow-500 transition-colors duration-300"
+            className="flex items-center text-muted-foreground hover:text-primary transition-colors"
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             Back to Dashboard
@@ -75,8 +75,7 @@ export default function Trash() {
           {trashedFiles.length > 0 && (
             <button 
               onClick={() => setIsConfirmOpen(true)}
-              // Upgraded Hover Effect: Fills red and turns text white
-              className="flex items-center bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-500 border border-red-200 dark:border-red-500/20 px-4 py-2 rounded-xl hover:bg-red-600 dark:hover:bg-red-500 hover:text-white hover:border-red-600 dark:hover:border-red-500 hover:shadow-md dark:hover:shadow-lg hover:shadow-red-500/20 transition-all duration-300"
+              className="flex items-center bg-red-500/10 text-red-500 border border-red-500/20 px-4 py-2 rounded-xl hover:bg-red-600 hover:text-white hover:shadow-lg hover:shadow-red-500/20 transition-all duration-300"
             >
               <AlertTriangle className="w-4 h-4 mr-2" />
               Empty Trash
@@ -85,40 +84,40 @@ export default function Trash() {
         </div>
 
         {/* Trash Container */}
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden shadow-sm dark:shadow-soft transition-colors duration-300">
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/30 flex items-center space-x-3 transition-colors duration-300">
-            <Trash2 className="w-6 h-6 text-red-500 dark:text-red-400 transition-colors duration-300" />
-            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-200 transition-colors duration-300">Recycle Bin</h2>
+        <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm transition-colors duration-300">
+          <div className="p-6 border-b border-border bg-muted/30 flex items-center space-x-3">
+            <Trash2 className="w-6 h-6 text-red-500" />
+            <h2 className="text-xl font-bold text-card-foreground">Recycle Bin</h2>
           </div>
 
           <div className="p-2">
             {loading ? (
-              <div className="p-8 text-center text-gray-500 dark:text-gray-500 transition-colors duration-300">Loading trash...</div>
+              <div className="p-8 text-center text-muted-foreground">Loading trash...</div>
             ) : trashedFiles.length === 0 ? (
-              <div className="p-12 text-center text-gray-500 dark:text-gray-500 flex flex-col items-center transition-colors duration-300">
-                <Trash2 className="h-12 w-12 mb-4 text-gray-300 dark:text-gray-700 transition-colors duration-300" />
+              <div className="p-12 text-center text-muted-foreground flex flex-col items-center">
+                <Trash2 className="h-12 w-12 mb-4 opacity-20" />
                 <p>Your trash is empty.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-100 dark:divide-gray-800 transition-colors duration-300">
+              <ul className="divide-y divide-border">
                 {trashedFiles.map((file) => (
-                  <li key={file.id} className="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/30 rounded-lg transition-colors duration-300 group">
+                  <li key={file.id} className="p-4 flex items-center justify-between hover:bg-muted/30 rounded-lg transition-colors group">
                     <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-gray-200 transition-colors duration-300">{file.file_name}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-500 transition-colors duration-300">{file.file_size_kb} KB</p>
+                      <p className="text-sm font-medium text-card-foreground">{file.file_name}</p>
+                      <p className="text-xs text-muted-foreground">{file.file_size_kb} KB</p>
                     </div>
                     
                     <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button 
                         onClick={() => restoreFile(file.id)}
-                        className="p-2 text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-gray-200 dark:hover:bg-gray-800 rounded-lg transition-colors duration-300"
+                        className="p-2 text-muted-foreground hover:text-green-500 hover:bg-muted rounded-lg transition-colors"
                         title="Restore"
                       >
                         <RefreshCcw className="w-4 h-4" />
                       </button>
                       <button 
                         onClick={() => deletePermanently(file.id, file.storage_path)}
-                        className="p-2 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-200 dark:hover:bg-gray-800 rounded-lg transition-colors duration-300"
+                        className="p-2 text-muted-foreground hover:text-red-500 hover:bg-muted rounded-lg transition-colors"
                         title="Delete Permanently"
                       >
                         <Trash2 className="w-4 h-4" />
